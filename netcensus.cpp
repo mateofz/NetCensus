@@ -7,9 +7,13 @@
 #include <string>
 #include <unistd.h>
 #include <signal.h>
+#include <netinet/ether.h>
+#include <mutex>
 
 #include "header/global.h"
 #include "header/validator.h"
+#include "header/networkTypes.h"
+#include "header/converts.h"
 
 
 
@@ -21,6 +25,7 @@ void usage (char mod); // show help message
 void displayLoop (); // collected data displayer (run as new thread)
 void dataCollectorLoop (u_char *, const struct pcap_pkthdr* , const u_char*); // function that called by pcap_loop for analyze packets
 
+std::mutex mtx;
 
 
 
@@ -80,6 +85,9 @@ main (int argc , char * argv[])
     }
 
 
+    // set arp bpf filter
+
+
 
     pcap_loop(handler, -1, dataCollectorLoop, NULL);
     pcap_close(handler);
@@ -96,6 +104,43 @@ main (int argc , char * argv[])
 void 
 dataCollectorLoop (u_char * uData, const struct pcap_pkthdr* header, const u_char* packetRD)
 {
+    struct ether_header * eHeader = (struct ether_header *)packetRD;
+    const struct arp_header * arp = (struct arp_header *)(packetRD + sizeof(struct ether_header)); 
+    
+    if (ntohs(arp->oper) != 2 && ntohs(arp->oper) != 1)
+        return;
+
+
+    std::string mac = macToString(arp->sha);
+    std::string ip = ipToString(arp->spa);
+
+
+
+    // check for arp spoofing
+    
+
+
+    for (dev_in_net &d : devices)
+        if (d.mac == mac && d.ip == ip)
+        {
+            d.time = time(nullptr);
+            //update time
+            return;
+        }
+        
+
+
+    
+
+    struct dev_in_net tmp
+    {
+        mac , 
+        ip , 
+        time(nullptr)
+    };
+
+    std::lock_guard<std::mutex> lock(mtx);
+    devices.push_back(tmp);
 }
 
 
