@@ -1,7 +1,7 @@
 #include <pcap.h>
 #include <string>
+#include <system_error>
 #include <vector>
-
 
 
 class InterfaceHandler 
@@ -25,7 +25,7 @@ bool InterfaceHandler::checkInterfaceNameValidation (std::string interfaceName)
     {
         // write errlog
         pcap_freealldevs(interfaces);
-        exit(1);
+        throw std::system_error(1 , std::system_category() , "Error in pcap_findalldevs");
     }
 
 
@@ -59,7 +59,7 @@ returnAutoInterfaceName ()
     {
         // write errlog
         pcap_freealldevs(interfaces);
-        exit(1);
+        throw std::system_error(1 , std::system_category() , "Error in pcap_findalldevs");
     }
 
 
@@ -97,7 +97,7 @@ std::vector<std::string> returnAllInterfaceNames ()
     {
         // write errlog
         pcap_freealldevs(interfaces);
-        exit(1);
+        throw std::system_error(1 , std::system_category() , "Error in pcap_findalldevs");
     }
 
     for (pcap_if_t * interface = interfaces; interfaces->next != nullptr ; interface = interface->next)
