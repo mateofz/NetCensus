@@ -15,7 +15,8 @@ public:
 
 
 
-bool InterfaceHandler::checkInterfaceNameValidation (std::string interfaceName)
+bool 
+InterfaceHandler::checkInterfaceNameValidation (std::string interfaceName)
 {
     char ErrBuffer[PCAP_ERRBUF_SIZE];
     pcap_if_t * interfaces;
@@ -29,7 +30,7 @@ bool InterfaceHandler::checkInterfaceNameValidation (std::string interfaceName)
     }
 
 
-    for (pcap_if_t * interface = interfaces; interfaces->next != nullptr ; interface = interface->next)
+    for (pcap_if_t * interface = interfaces; interface->next != nullptr ; interface = interface->next)
         if (interfaceName == interface->name)
         {
             status = true;
@@ -49,7 +50,7 @@ bool InterfaceHandler::checkInterfaceNameValidation (std::string interfaceName)
 
 
 std::string
-returnAutoInterfaceName () 
+InterfaceHandler::returnAutoInterfaceName () 
 {
     char ErrBuffer[PCAP_ERRBUF_SIZE];
     pcap_if_t * interfaces;
@@ -68,7 +69,7 @@ returnAutoInterfaceName ()
         bool isLoopback = (interface->flags & PCAP_IF_LOOPBACK);
         if (!isLoopback)
         {
-            choosedInterface = choosedInterface;
+            choosedInterface = interface->name;
             break;
         }
     }
@@ -84,7 +85,8 @@ returnAutoInterfaceName ()
 
 
 
-std::vector<std::string> returnAllInterfaceNames ()
+std::vector<std::string> 
+InterfaceHandler::returnAllInterfaceNames ()
 {
     std::vector<std::string> interfacesName;
 
