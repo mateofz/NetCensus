@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <string>
 #include <time.h>
-
+#include <vector>
 
 
 struct arp_header {
@@ -22,11 +22,18 @@ struct arp_header {
 
 
 
+struct macTrackingInfo
+{
+    std::string mac; // mac address
+    time_t time; // last update
+};
+
 
 struct dev_in_net
 {
     std::string mac; // mac address
     std::string ip; // ip address
     time_t time; // last update time (unix time)
+    //std::vector<macTrackingInfo> spoof; // detect as spoofer or victim
 };
 #endif
