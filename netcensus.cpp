@@ -1,4 +1,6 @@
 #include <csignal>
+#include <cstdlib>
+#include <ctime>
 #include <getopt.h>
 #include <pcap.h>
 #include <iostream>
@@ -75,7 +77,7 @@ main (int argc , char * argv[])
 
 
 
-    handler = pcap_open_live(interface.c_str(), 1024, 1, 0, errBuffer);
+    handler = pcap_open_live(interface.c_str(), 1024, 1, 1, errBuffer);
     if (handler == nullptr)
     {
         // write to error logs
@@ -84,10 +86,29 @@ main (int argc , char * argv[])
         exit(1);
     }
 
+    
+    std::string filter = "arp";
+    struct bpf_program bpf;
+    if (pcap_compile(handler, &bpf, filter.c_str(), 0 , PCAP_NETMASK_UNKNOWN) != 0)
+    {
+        // write to error logs
+        std::cerr << "Error in pcap_compile" << std::endl;
+        std::cerr << errBuffer << std::endl;
+        exit(1);
+    }
 
-    // set arp bpf filter
+    if (pcap_setfilter(handler, &bpf) != 0)
+    {
+        std::cerr << "Error in pcap_setfilter" << std::endl;
+        // write to error logs
+        std::cerr << errBuffer << std::endl;
+        exit(1);
+    }
 
 
+    
+    std::thread t(displayLoop);
+    t.detach();
 
     pcap_loop(handler, -1, dataCollectorLoop, NULL);
     pcap_close(handler);
@@ -115,11 +136,11 @@ dataCollectorLoop (u_char * uData, const struct pcap_pkthdr* header, const u_cha
     std::string ip = ipToString(arp->spa);
 
 
-
     // check for arp spoofing
     
 
 
+    std::lock_guard<std::mutex> lock(mtx);
     for (dev_in_net &d : devices)
         if (d.mac == mac && d.ip == ip)
         {
@@ -138,9 +159,34 @@ dataCollectorLoop (u_char * uData, const struct pcap_pkthdr* header, const u_cha
         ip , 
         time(nullptr)
     };
-
-    std::lock_guard<std::mutex> lock(mtx);
     devices.push_back(tmp);
+}
+
+
+
+
+
+
+
+
+void 
+displayLoop () 
+{
+    char time_buffer[80];
+    struct tm local_time;
+    while (true)
+    {
+        std::cout << devices.size() << std::endl;
+        for (auto d : devices)
+        {
+            localtime_r(&d.time, &local_time);
+            strftime(time_buffer, sizeof(time_buffer), "%H:%M:%S", &local_time);
+            std::cout << d.mac << "     " << d.ip << "     " <<  time_buffer << std::endl;
+        }
+        sleep(2);
+        system("clear");
+        std::lock_guard<std::mutex> lock(mtx);
+    }
 }
 
 
