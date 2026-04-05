@@ -1,43 +1,47 @@
-#include <string>
-
-
+#include "../header/arpSpoof.h"
 #include "../header/global.h"
+#include "../header/networkTypes.h"
 
-class ArpSpoofDetector 
+void ArpSpoofDetector::addArpRequest (std::string mac)
 {
-private:
-    std::string rMac;
-    std::string rIp;
-
-public : 
-    ArpSpoofDetector (std::string mac , std::string ip)
-    {
-        rMac = mac;
-        rIp = ip;
-    }
-
-
-
-
-
-    void detectSpoofer ()
-    {
-        for (auto &d : devices)
+    for (auto &d : arpStateList)
+        if (mac == d.mac)
         {
-            if (rMac != d.mac && rIp == d.ip)
-            {
-                bool exists = false;
-                for (auto &s : d.spoof)
-                {
-                    if (s.mac == rMac)
-                    {
-                        exists = true;
-                        break;
-                    }
-                }
-                if (!exists)
-                d.spoof.push_back({rMac, time(nullptr)});
-            }
+            d.arpRequest++; 
+            return;
         }
-    }
-};
+    arpStateList.push_back({mac , 1 , 0});
+}
+
+void ArpSpoofDetector::addArpReply (std::string mac)
+{
+    for (auto &d : arpStateList)
+        if (mac == d.mac)
+        {
+            d.arpReply++; 
+            return;
+        }
+    arpStateList.push_back({mac , 0 , 1});
+}
+
+void ArpSpoofDetector::detectSpooferByIncongruity (struct dev_in_net dev)
+{
+    for (auto &d : devices)
+        if ((d.mac == dev.mac && d.ip != dev.ip) || (d.ip == dev.ip && d.mac != dev.mac))
+        {
+            if (d.type == 'A' && dev.type != 'A')
+                dev.type = 'V';
+            else if (dev.type == 'A' && d.type != 'A')
+                d.type = 'V';
+        }
+}
+
+void ArpSpoofDetector::detectSpooferByRR ()
+{
+    for (auto d : arpStateList)
+        if (d.arpRequest + 1 < d.arpReply)
+            for (auto &i : devices)
+                if (d.mac == i.mac)
+                    i.type = 'A';
+}
+
