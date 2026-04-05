@@ -22,18 +22,23 @@ struct arp_header {
 
 
 
-struct macTrackingInfo
-{
-    std::string mac; // mac address
-    time_t time; // last update
-};
-
 
 struct dev_in_net
 {
     std::string mac; // mac address
     std::string ip; // ip address
     time_t time; // last update time (unix time)
-    //std::vector<macTrackingInfo> spoof; // detect as spoofer or victim
+    char type; // type is (N -> unkown , A -> attacker , O -> attacker or victim , V -> victim)
 };
+
+
+
+
+struct arpState
+{
+    std::string mac;
+    unsigned long int arpRequest; // counter of arp requests
+    unsigned long int arpReply; // counter of arp reply
+};
+
 #endif
