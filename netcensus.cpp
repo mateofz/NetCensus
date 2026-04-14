@@ -30,7 +30,7 @@ void usage (char mod); // show help message
 void displayLoop (); // collected data displayer (run as new thread)
 void dataCollectorLoop (u_char *, const struct pcap_pkthdr* , const u_char*); // function that called by pcap_loop for analyze packets
 
-std::mutex mtx;
+std::mutex mtx; // mutex lock is use for devices-vector
 ArpSpoofDetector arpd;
 
 
@@ -56,7 +56,6 @@ main (int argc , char * argv[])
     std::string interface = InterfaceHandler::returnAutoInterfaceName();
     int opt;
     while ((opt = getopt(argc, argv, "vhi:")) != -1)
-    {
         switch (opt)
         {
             case 'i' : 
@@ -76,7 +75,6 @@ main (int argc , char * argv[])
                 usage('n');
                 break;
         }
-    }
 
 
 
@@ -111,8 +109,8 @@ main (int argc , char * argv[])
 
 
     
-    std::thread t(displayLoop);
-    t.detach();
+    std::thread displayerThread(displayLoop);
+    displayerThread.detach();
 
     pcap_loop(handler, -1, dataCollectorLoop, NULL);
     pcap_close(handler);
@@ -124,7 +122,29 @@ main (int argc , char * argv[])
 
 
 
-/*
+/**
+ * @brief collects ARP packet data from packets received by pcap_loop callback
+ * 
+ * @param uData User-defined data passed to the callback
+ * @param header packet header 
+ * @param packetRD packet raw data
+ *
+ * @details 
+ * This function capture each received arp packets that filtered by BPF-filter.
+ * parse raw packet's data. sepreate Ethernet and ARP headres
+ * keep only arp-request and arp-reply source mac's
+ *
+ * check macs in devices (a vector that keep all devs mac and ip)
+ * if mac exists in devices only update the last update time
+ * if not exists add device to devices vector
+ *
+ *
+ * @note 
+ * ARP request and ARP reply counts are recorded to support ARP spoofing detection.
+ *
+ * @warning
+ * This function assumes that packetRD points to a buffer large enough to contain
+ * both an Ethernet header and an ARP header.
  */
 void 
 dataCollectorLoop (u_char * uData, const struct pcap_pkthdr* header, const u_char* packetRD)
@@ -134,6 +154,7 @@ dataCollectorLoop (u_char * uData, const struct pcap_pkthdr* header, const u_cha
 
 
     
+    // collect only arp-request and arp-reply packets and drop other's
     if (ntohs(arp->oper) != 2 && ntohs(arp->oper) != 1)
         return;
 
@@ -148,6 +169,7 @@ dataCollectorLoop (u_char * uData, const struct pcap_pkthdr* header, const u_cha
 
 
 
+    // exteract mac-address from arp-request and arp-reply source macs 
     if (ntohs(arp->oper) == 1)
         arpd.addArpRequest(ipToString(arp->tpa));
     else
@@ -158,27 +180,23 @@ dataCollectorLoop (u_char * uData, const struct pcap_pkthdr* header, const u_cha
 
 
     std::lock_guard<std::mutex> lock(mtx);
-    for (dev_in_net &d : devices)
-        if (d.mac == mac && d.ip == ip)
+    for (dev_in_net &dev : devices)
+        if (dev.mac == mac && dev.ip == ip)
         {
-            d.time = time(nullptr);
-            //update time
+            dev.time = time(nullptr); ///update time
             return;
         }
         
     
-
-    
     
 
-    struct dev_in_net tmp
+    devices.push_back(
     {
         mac , 
         ip , 
         time(nullptr) ,
-        'N'
-    };
-    devices.push_back(tmp);
+        'N' // set N for unkown
+        });
 }
 
 
@@ -187,7 +205,12 @@ dataCollectorLoop (u_char * uData, const struct pcap_pkthdr* header, const u_cha
 
 
 
-
+/**
+ * @brief Display devices datas
+ *
+ * @details
+ *
+ */
 void 
 displayLoop () 
 {
@@ -206,6 +229,8 @@ displayLoop ()
             strftime(time_buffer, sizeof(time_buffer), "%H:%M:%S", &local_time);
             std::cout << d.mac << "     " << d.ip << "     " <<  time_buffer << std::endl;
         }
+
+
         std::cout << "------------------------------------------------------" << std::endl;
         std::cout << "    MAC-address   |  A/V Status " << std::endl;
         for (auto d : devices)
@@ -231,7 +256,8 @@ displayLoop ()
 
 
 
-
+/**
+ */
 void usage (char mod)
 {
     exit(1);
