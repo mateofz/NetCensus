@@ -142,10 +142,13 @@ dataCollectorLoop (u_char * uData, const struct pcap_pkthdr* header, const u_cha
     std::string mac = macToString(arp->sha);
     std::string ip = ipToString(arp->spa);
 
+    if (ip == "0.0.0.0")
+        return;
+
 
 
     if (ntohs(arp->oper) == 1)
-        arpd.addArpRequest(macToString(arp->tha));
+        arpd.addArpRequest(ipToString(arp->tpa));
     else
         arpd.addArpReply(mac);
 
@@ -191,12 +194,13 @@ displayLoop ()
     struct tm local_time;
     while (true)
     {
-        std::cout << devices.size() << std::endl;
+        std::cout << "    MAC-address   |       IP       |   Lasat Update   " << std::endl;
+        std::cout << "------------------------------------------------------" << std::endl;
         for (auto d : devices)
         {
             localtime_r(&d.time, &local_time);
             strftime(time_buffer, sizeof(time_buffer), "%H:%M:%S", &local_time);
-            std::cout << d.mac << "     " << d.ip << "     " <<  time_buffer << "    " <<  d.type << "   " << std::endl;
+            std::cout << d.mac << "     " << d.ip << "     " <<  time_buffer << std::endl;
         }
         sleep(2);
         system("clear");

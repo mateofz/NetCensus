@@ -12,7 +12,7 @@ private:
 
 
 public : 
-    void addArpRequest (std::string mac);
+    void addArpRequest (std::string ip);
     void addArpReply (std::string mac);
     void detectSpooferByIncongruity (struct dev_in_net dev);
     void detectSpooferByRR ();

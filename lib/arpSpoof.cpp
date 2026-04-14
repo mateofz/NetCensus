@@ -1,17 +1,25 @@
 #include "../header/arpSpoof.h"
 #include "../header/global.h"
 #include "../header/networkTypes.h"
+#include <vector>
 
-void ArpSpoofDetector::addArpRequest (std::string mac)
+void ArpSpoofDetector::addArpRequest (std::string ip)
 {
+    std::vector<std::string> tmpMac;
+    for (auto &a : devices)
+        if (a.ip == ip)
+            tmpMac.push_back(a.mac);
+    
+
+
     for (auto &d : arpStateList)
-        if (mac == d.mac)
-        {
-            d.arpRequest++; 
-            return;
-        }
-    arpStateList.push_back({mac , 1 , 0});
+        for (auto &a : tmpMac)
+            if (d.mac == a)
+                d.arpRequest++;
+
+    return;
 }
+
 
 void ArpSpoofDetector::addArpReply (std::string mac)
 {
@@ -39,7 +47,7 @@ void ArpSpoofDetector::detectSpooferByIncongruity (struct dev_in_net dev)
 void ArpSpoofDetector::detectSpooferByRR ()
 {
     for (auto d : arpStateList)
-        if (d.arpRequest + 1 < d.arpReply)
+        if (d.arpRequest + 6 < d.arpReply)
             for (auto &i : devices)
                 if (d.mac == i.mac)
                     i.type = 'A';
