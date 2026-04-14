@@ -18,6 +18,7 @@
 #include "header/networkTypes.h"
 #include "header/converts.h"
 #include "header/arpSpoof.h"
+#include "header/colorizer.h"
 
 
 
@@ -142,7 +143,7 @@ dataCollectorLoop (u_char * uData, const struct pcap_pkthdr* header, const u_cha
     std::string mac = macToString(arp->sha);
     std::string ip = ipToString(arp->spa);
 
-    if (ip == "0.0.0.0")
+    if (ip == "0.0.0.0" || mac == "00:00:00:00:00:00")
         return;
 
 
@@ -192,8 +193,11 @@ displayLoop ()
 {
     char time_buffer[80];
     struct tm local_time;
+
+    system("clear");
     while (true)
     {
+        system("clear");
         std::cout << "    MAC-address   |       IP       |   Lasat Update   " << std::endl;
         std::cout << "------------------------------------------------------" << std::endl;
         for (auto d : devices)
@@ -202,11 +206,28 @@ displayLoop ()
             strftime(time_buffer, sizeof(time_buffer), "%H:%M:%S", &local_time);
             std::cout << d.mac << "     " << d.ip << "     " <<  time_buffer << std::endl;
         }
+        std::cout << "------------------------------------------------------" << std::endl;
+        std::cout << "    MAC-address   |  A/V Status " << std::endl;
+        for (auto d : devices)
+        {
+            localtime_r(&d.time, &local_time);
+            strftime(time_buffer, sizeof(time_buffer), "%H:%M:%S", &local_time);
+
+            if (d.type == 'A')
+                std::cout << Colorizer::bRed(d.mac) << "     " << Colorizer::red(std::string(1 , d.type)) << std::endl;
+            else if (d.type == 'N')
+                std::cout << Colorizer::green(d.mac) << "     " << Colorizer::green(std::string(1 , d.type)) << std::endl;
+            else if (d.type == 'O')
+                std::cout << Colorizer::red(d.mac) << "     " << Colorizer::red(std::string(1 , d.type)) << std::endl;
+        }
+        
         sleep(2);
-        system("clear");
         std::lock_guard<std::mutex> lock(mtx);
     }
 }
+
+
+
 
 
 
