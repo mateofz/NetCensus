@@ -1,0 +1,11 @@
+PROJECT_NAME           = "netensus"
+OUTPUT_DIRECTORY       = .
+GENERATE_HTML          = YES
+RECURSIVE              = YES
+INPUT                  = .
+FILE_PATTERNS          = *.c *.cc *.cxx *.cpp *.h *.hh *.hpp *.hxx
+EXTRACT_ALL            = YES
+EXTRACT_PRIVATE        = YES
+EXTRACT_STATIC         = YES
+EXTRACT_LOCAL_CLASSES  = YES
+
