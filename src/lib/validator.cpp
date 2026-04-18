@@ -93,7 +93,6 @@ InterfaceHandler::returnAllInterfaceNames ()
     
     char ErrBuffer[PCAP_ERRBUF_SIZE];
     pcap_if_t * interfaces;
-    bool status = false;
 
     if(pcap_findalldevs(&interfaces, ErrBuffer) != 0)
     {
