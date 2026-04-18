@@ -28,7 +28,7 @@ struct dev_in_net
     std::string mac; // mac address
     std::string ip; // ip address
     time_t time; // last update time (unix time)
-    char type; // type is (N -> unkown , A -> attacker , O -> attacker or victim , V -> victim)
+    char type; // type is (N -> normal , A -> attacker , O -> attacker or victim , V -> victim)
 };
 
 

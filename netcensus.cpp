@@ -1,8 +1,4 @@
-#include <csignal>
-#include <cstdlib>
-#include <ctime>
 #include <getopt.h>
-#include <netinet/in.h>
 #include <pcap.h>
 #include <iostream>
 #include <sys/types.h>
@@ -32,6 +28,7 @@ void dataCollectorLoop (u_char *, const struct pcap_pkthdr* , const u_char*); //
 
 std::mutex mtx; // mutex lock is use for devices-vector
 ArpSpoofDetector arpd;
+int clearScreenTime = 2; // default 2 sec
 
 
 
@@ -51,17 +48,20 @@ main (int argc , char * argv[])
 {
     signal (SIGINT , sigINT_handler);
 
-    char errBuffer[PCAP_ERRBUF_SIZE];
-
     std::string interface = InterfaceHandler::returnAutoInterfaceName();
     int opt;
-    while ((opt = getopt(argc, argv, "vhi:")) != -1)
+    while ((opt = getopt(argc, argv, "vhi:t:")) != -1)
         switch (opt)
         {
             case 'i' : 
                 if (InterfaceHandler::checkInterfaceNameValidation(optarg))
                         interface = optarg;
                 break;
+
+            case 't' : 
+                clearScreenTime = std::stoi(optarg);
+                break;
+
 
             case 'v' : 
                 usage ('v');
@@ -78,7 +78,7 @@ main (int argc , char * argv[])
 
 
 
-
+    char errBuffer[PCAP_ERRBUF_SIZE];
     handler = pcap_open_live(interface.c_str(), 1024, 1, 1, errBuffer);
     if (handler == nullptr)
     {
@@ -208,8 +208,13 @@ dataCollectorLoop (u_char * uData, const struct pcap_pkthdr* header, const u_cha
 /**
  * @brief Display devices datas
  *
- * @details
- *
+ * @details 
+ * Shows the MAC address, IP address, last update time, and status of each
+ * device in the terminal
+ * - A -> Attacker
+ * - N -> Normal
+ * - O -> Attacker or Victim
+ * - V -> Victim
  */
 void 
 displayLoop () 
@@ -246,7 +251,7 @@ displayLoop ()
                 std::cout << Colorizer::red(d.mac) << "     " << Colorizer::red(std::string(1 , d.type)) << std::endl;
         }
         
-        sleep(2);
+        sleep(clearScreenTime);
         std::lock_guard<std::mutex> lock(mtx);
     }
 }

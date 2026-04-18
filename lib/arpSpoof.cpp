@@ -12,12 +12,10 @@ void ArpSpoofDetector::addArpRequest (std::string ip)
     
 
 
-    for (auto &d : arpStateList)
-        for (auto &a : tmpMac)
-            if (d.mac == a)
-                d.arpRequest++;
-
-    return;
+    for (auto &aSList : arpStateList)
+        for (auto &tMac : tmpMac)
+            if (aSList.mac == tMac)
+                aSList.arpRequest++;
 }
 
 
