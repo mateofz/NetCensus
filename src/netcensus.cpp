@@ -122,6 +122,7 @@ main (int argc , char * argv[])
 
 
 
+
 /**
  * @brief collects ARP packet data from packets received by pcap_loop callback
  * 
@@ -205,6 +206,7 @@ dataCollectorLoop (u_char * uData, const struct pcap_pkthdr* header, const u_cha
 
 
 
+
 /**
  * @brief Display devices datas
  *
@@ -261,13 +263,36 @@ displayLoop ()
 
 
 
-/**
- */
-void usage (char mod)
+
+
+void 
+usage(char mod)
 {
-    exit(1);
+    if (mod == 'v')
+    {
+        std::cout << PROGRAM_NAME << " version 1.0.0" << std::endl;
+        std::cout << "Author: " << AUTHOR << std::endl;
+        exit(0);
+    }
+    std::cout << "Usage: " << PROGRAM_NAME << " [options]" << std::endl;
+    std::cout << std::endl;
+    std::cout << "Options:" << std::endl;
+    std::cout << "  -i <interface>   Set network interface manually" << std::endl;
+    std::cout << "  -t <seconds>     Set screen refresh interval (default: 2)" << std::endl;
+    std::cout << "  -v               Display program version" << std::endl;
+    std::cout << "  -h               Display this help message" << std::endl;
+    std::cout << std::endl;
+    std::cout << "Examples:" << std::endl;
+    std::cout << "  sudo ./" << PROGRAM_NAME << std::endl;
+    std::cout << "  sudo ./" << PROGRAM_NAME << " -i eth0" << std::endl;
+    std::cout << "  sudo ./" << PROGRAM_NAME << " -i wlan0 -t 3" << std::endl;
+    std::cout << "  ./" << PROGRAM_NAME << " -v" << std::endl;
+    std::cout << std::endl;
+    std::cout << "Description:" << std::endl;
+    std::cout << "  " << PROGRAM_NAME << " passively monitors ARP traffic to count active" << std::endl;
+    std::cout << "  devices on the local network and detect possible ARP spoofing attacks." << std::endl;
+    std::cout << std::endl;
+    std::cout << "Note:" << std::endl;
+    std::cout << "  Root privileges may be required for packet capture." << std::endl;
+exit(0);
 }
-
-
-
-
